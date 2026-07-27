@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WA Lite</title>
+    <style>
+        * { box-sizing: border-box; font-family: sans-serif; }
+        body { background: #121212; color: #e0e0e0; margin: 0; padding: 15px; }
+        h3 { margin-top: 0; color: #25D366; }
+        #qr-container { text-align: center; margin: 20px 0; }
+        #qr-img { width: 200px; height: 200px; border: 4px solid #fff; border-radius: 8px; display: none; }
+        #chat-box { height: 300px; overflow-y: auto; background: #1e1e1e; border-radius: 8px; padding: 10px; margin-bottom: 15px; border: 1px solid #333; }
+        .msg { margin-bottom: 8px; word-break: break-word; }
+        .msg-in { color: #25D366; }
+        .msg-out { color: #34B7F1; }
+        input { width: 100%; padding: 10px; margin-bottom: 10px; background: #2a2a2a; border: 1px solid #444; color: #fff; border-radius: 5px; }
+        button { width: 100%; padding: 12px; background: #25D366; color: #000; font-weight: bold; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <h3>⚡ WhatsApp Lite</h3>
+
+    <div id="qr-container">
+        <p id="status">Memuat QR Code...</p>
+        <img id="qr-img" src="" alt="QR Code">
+    </div>
+
+    <div id="chat-box"></div>
+
+    <input type="number" id="target-number" placeholder="Nomor Tujuan (contoh: 628123456789)">
+    <input type="text" id="message-text" placeholder="Tulis pesan singkat...">
+    <button onclick="sendMessage()">Kirim Pesan</button>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+    const socket = io();
+    const chatBox = document.getElementById('chat-box');
+
+    socket.on('qr', (url) => {
+        document.getElementById('status').innerText = 'Scan QR di bawah via WA HP lain/Screenshot:';
+        const img = document.getElementById('qr-img');
+        img.src = url;
+        img.style.display = 'inline-block';
+    });
+
+    socket.on('connected', () => {
+        document.getElementById('qr-container').style.display = 'none';
+        chatBox.innerHTML += `<div class="msg" style="color:yellow;">[Sistem]: Terhubung ke WhatsApp!</div>`;
+    });
+
+    socket.on('new_message', (data) => {
+        const from = data.from.split('@')[0];
+        chatBox.innerHTML += `<div class="msg msg-in"><b>${from}:</b> ${data.text}</div>`;
+        chatBox.scrollTop = chatBox.scrollHeight;
+    });
+
+    socket.on('message_sent', (data) => {
+        const to = data.to.split('@')[0];
+        chatBox.innerHTML += `<div class="msg msg-out"><b>Saya (${to}):</b> ${data.text}</div>`;
+        chatBox.scrollTop = chatBox.scrollHeight;
+    });
+
+    function sendMessage() {
+        const number = document.getElementById('target-number').value;
+        const message = document.getElementById('message-text').value;
+
+        if(!number || !message) return alert('Nomor dan pesan wajib diisi!');
+
+        socket.emit('send_message', { number, message });
+        document.getElementById('message-text').value = '';
+    }
+</script>
+</body>
+</html>
